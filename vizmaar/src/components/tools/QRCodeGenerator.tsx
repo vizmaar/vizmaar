@@ -9,36 +9,162 @@ import { ToolLayout, ToolResult } from "./ToolLayout";
 import { downloadDataUrl } from "@/lib/utils";
 
 export default function QRCodeGenerator() {
+  const [qrType, setQrType] = useState("text");
+
   const [text, setText] = useState("https://vizmaar.com");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [wifiName, setWifiName] = useState("");
+  const [wifiPassword, setWifiPassword] = useState("");
+
   const [size, setSize] = useState(256);
   const [qrDataUrl, setQrDataUrl] = useState("");
 
   useEffect(() => {
-    if (!text.trim()) {
+    let value = "";
+
+    if (qrType === "text") {
+      value = text;
+    }
+
+    if (qrType === "phone") {
+      value = `tel:${phone}`;
+    }
+
+    if (qrType === "email") {
+      value = `mailto:${email}`;
+    }
+
+    if (qrType === "wifi") {
+      value = `WIFI:T:WPA;S:${wifiName};P:${wifiPassword};;`;
+    }
+
+    if (!value.trim()) {
       setQrDataUrl("");
       return;
     }
-    QRCode.toDataURL(text, { width: size, margin: 2, color: { dark: "#0f172a", light: "#ffffff" } })
+
+    QRCode.toDataURL(value, {
+      width: size,
+      margin: 2,
+      color: {
+        dark: "#0f172a",
+        light: "#ffffff",
+      },
+    })
       .then(setQrDataUrl)
       .catch(() => setQrDataUrl(""));
-  }, [text, size]);
+  }, [
+    qrType,
+    text,
+    phone,
+    email,
+    wifiName,
+    wifiPassword,
+    size,
+  ]);
 
   return (
     <ToolLayout>
       <div>
-        <Label htmlFor="qr-text">Text or URL</Label>
-        <Textarea id="qr-text" value={text} onChange={(e) => setText(e.target.value)} placeholder="Enter URL, text, or WiFi credentials..." />
+        <Label>QR Type</Label>
+
+        <select
+          value={qrType}
+          onChange={(e) => setQrType(e.target.value)}
+          className="w-full border rounded-md p-2"
+        >
+          <option value="text">Text / URL</option>
+          <option value="phone">Phone</option>
+          <option value="email">Email</option>
+          <option value="wifi">WiFi</option>
+        </select>
       </div>
+
+      {qrType === "text" && (
+        <div>
+          <Label>Text or URL</Label>
+          <Textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+        </div>
+      )}
+
+      {qrType === "phone" && (
+        <div>
+          <Label>Phone Number</Label>
+          <Textarea
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="+923001234567"
+          />
+        </div>
+      )}
+
+      {qrType === "email" && (
+        <div>
+          <Label>Email Address</Label>
+          <Textarea
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="hello@example.com"
+          />
+        </div>
+      )}
+
+      {qrType === "wifi" && (
+        <>
+          <div>
+            <Label>WiFi Name (SSID)</Label>
+            <Textarea
+              value={wifiName}
+              onChange={(e) => setWifiName(e.target.value)}
+            />
+          </div>
+
+          <div>
+            <Label>WiFi Password</Label>
+            <Textarea
+              value={wifiPassword}
+              onChange={(e) => setWifiPassword(e.target.value)}
+            />
+          </div>
+        </>
+      )}
+
       <div>
-        <Label htmlFor="qr-size">Size (px): {size}</Label>
-        <input id="qr-size" type="range" min="128" max="512" step="32" value={size} onChange={(e) => setSize(Number(e.target.value))} className="w-full accent-brand" />
+        <Label>Size (px): {size}</Label>
+
+        <input
+          type="range"
+          min="128"
+          max="512"
+          step="32"
+          value={size}
+          onChange={(e) => setSize(Number(e.target.value))}
+          className="w-full"
+        />
       </div>
+
       {qrDataUrl && (
         <ToolResult label="Preview">
           <div className="flex flex-col items-center gap-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={qrDataUrl} alt="Generated QR Code" width={size} height={size} className="rounded-lg border border-border max-w-full h-auto" />
-            <Button onClick={() => downloadDataUrl(qrDataUrl, "qrcode.png")}>Download PNG</Button>
+            <img
+              src={qrDataUrl}
+              alt="QR Code"
+              width={size}
+              height={size}
+              className="rounded-lg border max-w-full h-auto"
+            />
+
+            <Button
+              onClick={() =>
+                downloadDataUrl(qrDataUrl, "qrcode.png")
+              }
+            >
+              Download PNG
+            </Button>
           </div>
         </ToolResult>
       )}

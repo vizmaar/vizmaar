@@ -7,7 +7,6 @@ import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Textarea } from "@/components/ui/Textarea";
 import { ToolLayout } from "./ToolLayout";
-
 interface LineItem {
   description: string;
   quantity: number;
@@ -27,7 +26,30 @@ export default function InvoiceGenerator() {
   const [items, setItems] = useState<LineItem[]>([
     { description: "", quantity: 1, rate: 0 },
   ]);
-
+  const [currency, setCurrency] = useState("USD");
+  const [logo, setLogo] = useState<string | null>(null);
+  <div>
+ 
+  {logo && (
+    <img
+      src={logo}
+      alt="Logo"
+      className="h-20 mt-3 object-contain border rounded"
+    />
+  )}
+</div>
+  const currencySymbol =
+    currency === "PKR"
+      ? "Rs"
+      : currency === "EUR"
+      ? "€"
+      : currency === "GBP"
+      ? "£"
+      : currency === "AED"
+      ? "AED"
+      : currency === "SAR"
+      ? "SAR"
+      : "$";
   const subtotal = items.reduce((sum, item) => sum + item.quantity * item.rate, 0);
   const tax = subtotal * (taxRate / 100);
   const total = subtotal + tax;
@@ -44,15 +66,18 @@ export default function InvoiceGenerator() {
   };
 
   const generatePDF = () => {
-    const doc = new jsPDF();
+    const doc = new jsPDF(); 
+    if (logo) {
+      doc.addImage(logo, "PNG", 150, 10, 25, 25);
+    }
     doc.setFontSize(22);
     doc.setTextColor(99, 102, 241);
-    doc.text("INVOICE", 20, 25);
+    doc.text("INVOICE", 20, 35);
     doc.setFontSize(10);
     doc.setTextColor(100);
-    doc.text(`#${invoiceNumber}`, 20, 32);
-    doc.text(`Date: ${date}`, 150, 25);
-    if (dueDate) doc.text(`Due: ${dueDate}`, 150, 32);
+    doc.text(`#${invoiceNumber}`, 20, 42);
+    doc.text(`Date: ${date}`, 150, 40);
+    if (dueDate) doc.text(`Due: ${dueDate}`, 155, 32);
 
     doc.setTextColor(0);
     doc.setFontSize(11);
@@ -81,23 +106,23 @@ export default function InvoiceGenerator() {
     doc.setTextColor(0);
     items.forEach((item) => {
       const amount = item.quantity * item.rate;
-      doc.text(item.description || "Item", 22, y);
+      doc.text(`${currencySymbol}${item.rate.toFixed(2)}`, 140, y);
       doc.text(String(item.quantity), 120, y);
-      doc.text(`$${item.rate.toFixed(2)}`, 140, y);
+      doc.text(`${currencySymbol}${amount.toFixed(2)}`, 165, y);
       doc.text(`$${amount.toFixed(2)}`, 165, y);
       y += 8;
     });
 
     y += 10;
-    doc.text(`Subtotal: $${subtotal.toFixed(2)}`, 140, y);
+    doc.text(`Subtotal: ${currencySymbol}${subtotal.toFixed(2)}`, 140, y);
     y += 7;
     if (taxRate > 0) {
-      doc.text(`Tax (${taxRate}%): $${tax.toFixed(2)}`, 140, y);
+      doc.text(`Tax (${taxRate}%): ${currencySymbol}${tax.toFixed(2)}`, 140, y);
       y += 7;
     }
     doc.setFontSize(12);
     doc.setTextColor(99, 102, 241);
-    doc.text(`Total: $${total.toFixed(2)}`, 140, y);
+    doc.text(`Total: ${currencySymbol}${total.toFixed(2)}`, 140, y);
 
     if (notes) {
       y += 15;
@@ -112,6 +137,37 @@ export default function InvoiceGenerator() {
 
   return (
     <ToolLayout>
+        <div>
+      <Label>Company Logo</Label>
+
+      <input
+        type="file"
+        accept="image/*"
+        className="w-full border rounded-md p-2"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+
+          const reader = new FileReader();
+
+          reader.onloadend = () => {
+            setLogo(reader.result as string);
+          };
+
+          reader.readAsDataURL(file);
+        }}
+      />
+
+      {logo && (
+        <img
+          src={logo}
+          alt="Logo"
+          className="h-20 mt-3 object-contain border rounded"
+        />
+      )}
+    </div>
+
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <Label htmlFor="invoiceNumber">Invoice Number</Label>
@@ -126,6 +182,22 @@ export default function InvoiceGenerator() {
           <Input id="dueDate" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
         </div>
         <div>
+        <div>
+  <Label htmlFor="currency">Currency</Label>
+  <select
+    id="currency"
+    value={currency}
+    onChange={(e) => setCurrency(e.target.value)}
+    className="w-full border rounded-md p-2"
+  >
+    <option value="USD">USD ($)</option>
+    <option value="PKR">PKR (Rs)</option>
+    <option value="EUR">EUR (€)</option>
+    <option value="GBP">GBP (£)</option>
+    <option value="AED">AED</option>
+    <option value="SAR">SAR</option>
+  </select>
+</div>
           <Label htmlFor="taxRate">Tax Rate (%)</Label>
           <Input id="taxRate" type="number" min="0" value={taxRate} onChange={(e) => setTaxRate(Number(e.target.value))} />
         </div>
@@ -164,7 +236,9 @@ export default function InvoiceGenerator() {
 
       <div className="flex items-center justify-between border-t border-border pt-4">
         <div className="text-sm text-muted">
-          Subtotal: ${subtotal.toFixed(2)} | Tax: ${tax.toFixed(2)} | <strong className="text-foreground">Total: ${total.toFixed(2)}</strong>
+        Subtotal: {currencySymbol}{subtotal.toFixed(2)} |
+Tax: {currencySymbol}{tax.toFixed(2)} |
+Total: {currencySymbol}{total.toFixed(2)}
         </div>
         <Button onClick={generatePDF}>Download PDF</Button>
       </div>
