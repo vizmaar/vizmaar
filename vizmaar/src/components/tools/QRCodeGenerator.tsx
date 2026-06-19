@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Image from "next/image";
 import QRCode from "qrcode";
 import { Button } from "@/components/ui/Button";
 import { Label } from "@/components/ui/Label";
@@ -72,7 +73,7 @@ export default function QRCodeGenerator() {
         <select
           value={qrType}
           onChange={(e) => setQrType(e.target.value)}
-          className="w-full border rounded-md p-2"
+          className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground"
         >
           <option value="text">Text / URL</option>
           <option value="phone">Phone</option>
@@ -150,12 +151,13 @@ export default function QRCodeGenerator() {
       {qrDataUrl && (
         <ToolResult label="Preview">
           <div className="flex flex-col items-center gap-4">
-            <img
+            <Image
               src={qrDataUrl}
               alt="QR Code"
               width={size}
               height={size}
-              className="rounded-lg border max-w-full h-auto"
+              className="rounded-lg border border-border max-w-full h-auto"
+              unoptimized
             />
 
             <Button

@@ -11,6 +11,7 @@ export default function BMICalculator() {
   const [height, setHeight] = useState(170);
 
   const result = useMemo(() => {
+    if (height <= 0 || weight <= 0) return null;
     let bmi: number;
     if (unit === "metric") {
       const hM = height / 100;
@@ -45,11 +46,15 @@ export default function BMICalculator() {
           <Input id="height" type="number" min="1" value={height} onChange={(e) => setHeight(Number(e.target.value))} />
         </div>
       </div>
-      <ToolResult label="Your BMI">
-        <p className="text-4xl font-bold text-brand">{result.bmi}</p>
-        <p className={`text-lg font-medium mt-2 ${result.color}`}>{result.category}</p>
-        <p className="text-xs text-muted mt-3">BMI ranges: Underweight (&lt;18.5) | Normal (18.5-24.9) | Overweight (25-29.9) | Obese (≥30)</p>
-      </ToolResult>
+      {result ? (
+        <ToolResult label="Your BMI">
+          <p className="text-4xl font-bold text-brand">{result.bmi}</p>
+          <p className={`text-lg font-medium mt-2 ${result.color}`}>{result.category}</p>
+          <p className="text-xs text-muted mt-3">BMI ranges: Underweight (&lt;18.5) | Normal (18.5-24.9) | Overweight (25-29.9) | Obese (≥30)</p>
+        </ToolResult>
+      ) : (
+        <p className="text-sm text-error">Please enter valid height and weight values.</p>
+      )}
     </ToolLayout>
   );
 }
